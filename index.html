@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drag & Drop: Permainan Tradisional vs Moden</title>
+    <style>
+        /* Gaya Am dan Font */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f4f8; /* Latar belakang kelabu lembut */
+            color: #333;
+            text-align: center;
+            padding: 0;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* Bekas Utama Skrin */
+        .screen {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: opacity 0.5s ease-in-out, visibility 0.5s ease-in-out;
+        }
+
+        /* Gaya Skrin Utama (Splash Screen) */
+        #splash-screen {
+            background-image: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); /* Warna pastel ceria */
+        }
+        
+        #splash-screen h1 {
+            font-size: 3.5em;
+            color: #d81b60; /* Merah Jambu Gelap */
+            text-shadow: 3px 3px #fff;
+            margin-bottom: 20px;
+        }
+
+        #splash-screen p {
+            font-size: 1.2em;
+            color: #4a148c; /* Ungu Gelap */
+            margin-bottom: 40px;
+        }
+
+        /* Gaya Butang */
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-start {
+            background-color: #4CAF50; /* Hijau Mula */
+            color: white;
+        }
+
+        .btn-instructions {
+            background-color: #2196F3; /* Biru Arahan */
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Gaya Skrin Arahan */
+        #instruction-screen {
+            background-color: #e3f2fd; /* Biru Sangat Pucat */
+            padding: 40px;
+            border: 5px solid #2196F3;
+            border-radius: 20px;
+        }
+
+        #instruction-screen h2 {
+            color: #1565c0;
+            margin-bottom: 20px;
+        }
+
+        #instruction-screen ul {
+            text-align: left;
+            margin: 0 auto 30px;
+            max-width: 400px;
+            list-style: none;
+            padding-left: 0;
+        }
+
+        #instruction-screen li {
+            background-color: #bbdefb;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            font-size: 1.1em;
+        }
+
+        /* Gaya Permainan Utama */
+        #game-screen {
+            background-color: #e8f5e9; /* Hijau Pucat */
+            display: none; /* Sembunyikan pada mulanya */
+        }
+
+        #score-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: #fff;
+            padding: 10px 20px;
+            border-radius: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            font-weight: bold;
+            color: #388e3c;
+            z-index: 10;
+        }
+        
+        /* Bekas Seret dan Lepas */
+        .drop-zone-container {
+            display: flex;
+            justify-content: space-around;
+            width: 90%;
+            max-width: 900px;
+            margin-top: 50px;
+        }
+
+        .drop-zone {
+            width: 45%;
+            min-height: 400px;
+            padding: 20px;
+            border: 4px dashed #9e9e9e;
+            border-radius: 20px;
+            background-color: #ffffff;
+            transition: background-color 0.3s, border-color 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .drop-zone.hover {
+            background-color: #fffde7; /* Kuning Pucat apabila seret masuk */
+            border-color: #ffb300;
+        }
+
+        .drop-zone h2 {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid;
+        }
+
+        #traditional-zone h2 { color: #f44336; border-color: #f44336; } /* Merah */
+        #modern-zone h2 { color: #00bcd4; border-color: #00bcd4; } /* Sian */
+
+        /* Item Permainan Boleh Seret */
+        .draggable-item {
+            background-color: #ffeb3b; /* Kuning Terang */
+            color: #333;
+            padding: 12px 15px;
+            margin: 8px auto;
+            border-radius: 10px;
+            cursor: grab;
+            font-weight: 600;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            transition: background-color 0.2s, transform 0.2s;
+            max-width: 200px;
+        }
+
+        .draggable-item:hover {
+            background-color: #ffd600;
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+
+        .correct {
+            background-color: #a5d6a7 !important; /* Hijau Pucat jika betul */
+        }
+
+        .incorrect {
+            background-color: #ffcdd2 !important; /* Merah Pucat jika salah */
+        }
+
+        /* Gaya Skrin Keputusan */
+        #results-screen {
+            background-color: #fff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: none;
+            animation: fadeIn 1s;
+        }
+        
+        #results-screen h2 {
+            color: #e91e63;
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        #final-score {
+            font-size: 4em;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        /* Animasi */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Responsif */
+        @media (max-width: 768px) {
+            #splash-screen h1 {
+                font-size: 2.5em;
+            }
+            .drop-zone-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            .drop-zone {
+                width: 80%;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen" class="screen">
+        <h1>Permainan Tradisional vs Moden 🕹️</h1>
+        <p>Mari uji pengetahuan anda tentang jenis-jenis permainan!</p>
+        <div>
+            <button class="btn btn-instructions" onclick="showInstructions()">
+                ℹ️ Arahan Permainan
+            </button>
+            <button class="btn btn-start" onclick="startGame()">
+                ▶️ Mula Bermain
+            </button>
+        </div>
+    </div>
+
+    <div id="instruction-screen" class="screen hidden" style="display: none;">
+        <h2>Panduan Bermain 📝</h2>
+        <ul>
+            <li>Seret setiap nama permainan ke kotak yang betul: **TRADISIONAL** atau **MODEN**.</li>
+            <li>Anda perlu memadankan **10** permainan kesemuanya.</li>
+            <li>Skor dikira berdasarkan **ketepatan** padanan anda.</li>
+            <li>Skor akan dipaparkan di bahagian kanan atas semasa bermain.</li>
+        </ul>
+        <button class="btn btn-start" onclick="startGame()">
+            ▶️ Mula Bermain Sekarang!
+        </button>
+    </div>
+
+    <div id="game-screen" class="screen" style="display: none;">
+        <div id="score-display">Skor: <span id="current-score">0</span> / 10</div>
+
+        <h1 class="text-3xl font-bold mb-8">Seret dan Padankan!</h1>
+        
+        <div id="draggable-items" class="flex flex-wrap justify-center gap-4 mb-12 w-4/5 max-w-lg">
+            </div>
+
+        <div class="drop-zone-container">
+            <div id="traditional-zone" class="drop-zone" ondragover="allowDrop(event)" ondrop="drop(event, 'traditional')">
+                <h2>Permainan TRADISIONAL 🇲🇾</h2>
+            </div>
+            <div id="modern-zone" class="drop-zone" ondragover="allowDrop(event)" ondrop="drop(event, 'modern')">
+                <h2>Permainan MODEN 📱</h2>
+            </div>
+        </div>
+    </div>
+
+    <div id="results-screen" class="screen" style="display: none;">
+        <h2>🎉 Keputusan Anda! 🎉</h2>
+        <p class="text-xl mb-4">Anda telah berjaya menyelesaikan kuiz padanan.</p>
+        <p class="text-2xl mb-8">Markah Akhir:</p>
+        <div id="final-score">0 / 10</div>
+        <button class="btn btn-instructions mt-8" onclick="location.reload()">
+            🔄 Main Lagi
+        </button>
+    </div>
+
+    <script>
+        // Data Permainan: [Nama Permainan, Jenis (traditional/modern)]
+        const gameData = [
+            ["Wau", "traditional"],
+            ["Permainan Video", "modern"],
+            ["Congkak", "traditional"],
+            ["LEGO", "modern"],
+            ["Gasing", "traditional"],
+            ["Kasut Roda", "modern"],
+            ["Batu Seremban", "traditional"],
+            ["Virtual Reality (VR)", "modern"],
+            ["Tarik Upih", "traditional"],
+            ["Tablet Games", "modern"]
+        ];
+
+        let score = 0;
+        let droppedCount = 0;
+        const totalGames = gameData.length;
+
+        // Fungsi untuk menguruskan paparan skrin
+        function switchScreen(idToShow) {
+            const screens = ['splash-screen', 'instruction-screen', 'game-screen', 'results-screen'];
+            screens.forEach(id => {
+                const screen = document.getElementById(id);
+                if (screen) {
+                    screen.style.display = (id === idToShow) ? 'flex' : 'none';
+                }
+            });
+        }
+
+        // Paparkan arahan
+        function showInstructions() {
+            switchScreen('instruction-screen');
+        }
+
+        // Mula permainan dan janakan item
+        function startGame() {
+            switchScreen('game-screen');
+            generateDraggableItems();
+            score = 0;
+            droppedCount = 0;
+            document.getElementById('current-score').textContent = score;
+        }
+
+        // Jana item boleh seret
+        function generateDraggableItems() {
+            const container = document.getElementById('draggable-items');
+            container.innerHTML = '';
+            
+            // Kacau susunan data
+            const shuffledGames = [...gameData].sort(() => Math.random() - 0.5);
+
+            shuffledGames.forEach(([name, type], index) => {
+                const item = document.createElement('div');
+                item.className = 'draggable-item';
+                item.textContent = name;
+                item.setAttribute('draggable', true);
+                item.setAttribute('data-type', type);
+                item.setAttribute('id', `item-${index}`);
+                item.addEventListener('dragstart', drag);
+                container.appendChild(item);
+            });
+        }
+
+        // Fungsi Drag & Drop
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.id);
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+            // Kesan hover pada drop zone
+            ev.currentTarget.classList.add('hover');
+        }
+
+        // Buang kelas hover apabila seretan meninggalkan zon
+        document.querySelectorAll('.drop-zone').forEach(zone => {
+            zone.addEventListener('dragleave', (ev) => {
+                ev.currentTarget.classList.remove('hover');
+            });
+        });
+
+        function drop(ev, expectedType) {
+            ev.preventDefault();
+            
+            // Buang kelas hover
+            ev.currentTarget.classList.remove('hover');
+
+            const data = ev.dataTransfer.getData("text");
+            const draggableElement = document.getElementById(data);
+            const actualType = draggableElement.getAttribute('data-type');
+
+            // Semak ketepatan
+            if (actualType === expectedType) {
+                // Betul
+                score++;
+                draggableElement.classList.add('correct');
+            } else {
+                // Salah
+                draggableElement.classList.add('incorrect');
+            }
+            
+            // Alih item ke drop zone yang betul
+            ev.currentTarget.appendChild(draggableElement);
+            draggableElement.setAttribute('draggable', false); // Tidak boleh seret lagi
+
+            // Kemas kini skor
+            document.getElementById('current-score').textContent = score;
+            
+            // Semak jika permainan tamat
+            droppedCount++;
+            if (droppedCount === totalGames) {
+                setTimeout(showResults, 1000); // Tunjukkan hasil selepas sedikit kelewatan
+            }
+        }
+
+        function showResults() {
+            document.getElementById('final-score').textContent = `${score} / ${totalGames}`;
+            switchScreen('results-screen');
+        }
+
+        // Mula pada skrin utama
+        document.addEventListener('DOMContentLoaded', () => {
+            switchScreen('splash-screen');
+        });
+    </script>
+
+</body>
+</html>
